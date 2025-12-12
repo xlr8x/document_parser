@@ -682,7 +682,7 @@ import argparse
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Extract tables and markdown from PDF using Marker")
-    parser.add_argument("input_pdf", nargs='?', default="./dont_sync/Study Reports/DN23114/Input/Source Files/dn23114-protocol-amend04.pdf", help="Path to input PDF file")
+    parser.add_argument("input_pdf", nargs='?', default="./dont_sync/Study Reports/DN23114/Input/Source Files/dn23114-path-appendix-1.pdf", help="Path to input PDF file")
     parser.add_argument("--output_dir", default="./results_2", help="Directory to save results")
     parser.add_argument("--save_markdown", action="store_true", default=True, help="Save full markdown to file")
     

@@ -1,15 +1,22 @@
-"""
-Improved Table Search Engine
-Works with both VERTICAL (key-value) and HORIZONTAL (standard) tables.
-Supports fuzzy matching, case-insensitive search, and flexible querying.
-"""
 
-import json
-import re
-from typing import List, Dict, Any, Optional, Union
-from dataclasses import dataclass
+# Unified Table Search Engine (MongoDB Integration)
+# Handles both VERTICAL (key-value) and HORIZONTAL tables.
+# Supports fuzzy matching, case-insensitive search, and flexible querying.
+
+from pymongo import MongoClient
+from typing import List, Dict, Any, Optional
 from enum import Enum
+from dataclasses import dataclass
+import re
 
+#  MongoDB Configuration 
+MONGO_URI = "mongodb://localhost:27017/"
+DB_NAME = "document_management"
+COLLECTION_NAME = "parsed_tables"
+
+#  Optional Filter 
+FILTER_BY_PDF_NAME = True  # Toggle True/False
+PDF_NAME_FILTER = "dn23114-protocol-amend04"  # Change as needed
 
 class SearchMode(Enum):
     """Search modes for different matching strategies."""
@@ -174,7 +181,7 @@ class UnifiedTableSearchEngine:
         self,
         key_query: str,
         table_title: Optional[str] = None,
-        mode: SearchMode = SearchMode.CONTAINS,
+        mode: SearchMode = SearchMode.EXACT,
         case_sensitive: bool = False
     ) -> List[SearchResult]:
         """
@@ -450,7 +457,7 @@ class UnifiedTableSearchEngine:
         return results
     
     def list_all_tables(self) -> List[Dict[str, Any]]:
-        """List all tables with their metadata."""
+        #List all tables with their metadata.
         return [
             {
                 "index": t["table_index"],
@@ -524,52 +531,59 @@ def print_row_results(results: List[Dict[str, Any]], max_display: int = 20):
         print(f"\n... and {len(results) - max_display} more results")
 
 
-# Example usage
+def fetch_tables_from_mongo() -> List[Dict[str, Any]]:
+    """Fetch tables from MongoDB with optional pdf_name filter."""
+    client = MongoClient(MONGO_URI)
+    db = client[DB_NAME]
+    collection = db[COLLECTION_NAME]
+
+    query = {}
+    if FILTER_BY_PDF_NAME:
+        query["pdf_name"] = PDF_NAME_FILTER
+
+    print(f"Fetching tables from MongoDB with query: {query}")
+    tables = list(collection.find(query, {"_id": 0}))
+    print(f"Fetched {len(tables)} tables.")
+    return tables
+
 if __name__ == "__main__":
-    # Load table data
-    output_dir = "./results"
-    with open(f'{output_dir}/all_tables_output.json', 'r', encoding='utf-8') as f:
-        tables_data = json.load(f)
-    
+    # Fetch tables
+    tables_data = fetch_tables_from_mongo()
+
     # Initialize search engine
     engine = UnifiedTableSearchEngine(tables_data)
-    
+
     print("=" * 80)
-    print("UNIFIED TABLE SEARCH ENGINE")
-    print("Handles both VERTICAL and HORIZONTAL tables automatically")
+    print("UNIFIED TABLE SEARCH ENGINE (MongoDB Mode)")
     print("=" * 80)
-    
-    # Example 1: List all tables
-    print("\n1. List all tables:")
-    all_tables = engine.list_all_tables()
-    for t in all_tables:
-        print(f"  Table {t['index']}: '{t['title']}' ({t['type']}, {t['size']})")
-    
-    # Example 2: Search for "Pathology" in vertical table
+
+    # # Example 1: List all tables
+    # print("\n1. List all tables:")
+    # for t in engine.list_all_tables():
+    #     print(f" Table {t['index']}: '{t['title']}' ({t['type']}, {t['size']})")
+
+    # Example 2: Search for 'Pathology' in vertical tables
     print("\n2. Search for 'Pathology' key in vertical tables:")
     results = engine.search_by_key_value(
         key_query="Pathology",
         table_title="CONTRIBUTING SCIENTISTS"
     )
     print_search_results(results)
-    
-    # Example 3: Search by column in horizontal table
-    print("\n3. Search for group number '2' in Experimental Design table:")
-    results = engine.get_row_by_column_value(
-        column_name="Group Number",
-        value_query="2",
-        table_title="Experimental Design"
-    )
-    print_row_results(results)
-    
-    # Example 4: Search anywhere
-    print("\n4. Search for 'mg/kg' anywhere:")
-    results = engine.search_anywhere(
-        query="mg/kg",
-        max_results=10
-    )
-    print_search_results(results)
-    
-    print("\n" + "=" * 80)
-    print("SEARCH ENGINE READY")
-    print("=" * 80)
+
+    # # Example 3: Search by column in horizontal table
+    # print("\n3. Search for group number '2' in Experimental Design table:")
+    # results = engine.get_row_by_column_value(
+    #     column_name="Group Number",
+    #     value_query="2",
+    #     table_title="Experimental Design"
+    # )
+    # print_row_results(results)
+
+    # # Example 4: Search anywhere
+    # print("\n4. Search for 'mg/kg' anywhere:")
+    # results = engine.search_anywhere(query="The urinary bis(monoglycerol)", max_results=10)
+    # print_search_results(results)
+
+    # print("\n" + "=" * 80)
+    # print("SEARCH ENGINE READY")
+    # print("=" * 80)
